@@ -1,6 +1,6 @@
 
-const prefix='m60:'+self.registration.scope+':',name=prefix+'v7-1797348645226'
-const assets=["192.png","512.png","app.webmanifest","drag-measure-ChPRkUtq.js","index-Cp4Z1c46.css","index-zamZcooK.js","index.html","layout-fetched-DN6hJCv4.js","measure-BK_2TiA6.js","rolldown-runtime-Dl_DZoUm.js"]
+const prefix='m60:'+self.registration.scope+':',name=prefix+'v8-1797349173994'
+const assets=["192.png","512.png","app.webmanifest","drag-measure-l1jDTlps.js","index-Cp4Z1c46.css","index-jKzrb3r8.js","index.html","layout-fetched-CCpnVaEn.js","measure-D6X7VvGa.js","rolldown-runtime-Dl_DZoUm.js"]
 self.oninstall=e=>e.waitUntil((async()=>{
  const c=await caches.open(name)
  await c.addAll(assets.map(f=>new Request(f,{cache:'reload'})))
