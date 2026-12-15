@@ -1,5 +1,40 @@
 
-const prefix='m60:'+self.registration.scope+':',name=prefix+'1797330814681'
-self.oninstall=e=>e.waitUntil(caches.open(name).then(c=>c.addAll(["192.png","512.png","app.webmanifest","drag-measure-CwjFCQpA.js","index-BpwAJffv.js","index-CRDdpJgi.css","index.html","layout-fetched-Cqu2XPbu.js","measure-H6IwQ42f.js","rolldown-runtime-Dl_DZoUm.js"])))
-self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==name).map(k=>caches.delete(k)))).then(()=>clients.claim()))
-self.onfetch=e=>{if(e.request.method==='GET'&&e.request.url.startsWith(self.registration.scope))e.respondWith(caches.open(name).then(async c=>(await c.match(e.request.mode==='navigate'?'index.html':e.request,{ignoreVary:true}))||fetch(e.request)))}
+const prefix='m60:'+self.registration.scope+':',name=prefix+'v7-1797348645226'
+const assets=["192.png","512.png","app.webmanifest","drag-measure-ChPRkUtq.js","index-Cp4Z1c46.css","index-zamZcooK.js","index.html","layout-fetched-DN6hJCv4.js","measure-BK_2TiA6.js","rolldown-runtime-Dl_DZoUm.js"]
+self.oninstall=e=>e.waitUntil((async()=>{
+ const c=await caches.open(name)
+ await c.addAll(assets.map(f=>new Request(f,{cache:'reload'})))
+ const html=await (await c.match('index.html')).text()
+ if(!assets.filter(f=>/^index-/.test(f)).every(f=>html.includes(f))){
+   await caches.delete(name)
+   throw Error('Inconsistent release')
+ }
+ await self.skipWaiting()
+})())
+self.onactivate=e=>e.waitUntil((async()=>{
+ const old=(await caches.keys()).filter(k=>k.startsWith(prefix)&&k!==name)
+ await clients.claim()
+ if(!old.length)return
+ const tabs=await clients.matchAll({type:'window'})
+ await Promise.allSettled(tabs.filter(tab=>tab.url.startsWith(self.registration.scope)).map(async tab=>{
+   // Older releases cannot acknowledge an update and must be navigated once.
+   const channel=new MessageChannel()
+   const ack=new Promise(resolve=>{
+     const timer=setTimeout(()=>resolve(false),1800)
+     channel.port1.onmessage=()=>{clearTimeout(timer);resolve(true)}
+   })
+   tab.postMessage('release',[channel.port2])
+   if(!await ack) void tab.navigate(tab.url).catch(()=>{})
+ }))
+ await Promise.all(old.map(k=>caches.delete(k)))
+})())
+self.onfetch=e=>{
+ const req=e.request
+ if(req.method!=='GET'||!req.url.startsWith(self.registration.scope))return
+ e.respondWith((async()=>{
+   const c=await caches.open(name)
+   const cached=await c.match(req.mode==='navigate'?'index.html':req,{ignoreVary:true})
+   return cached||fetch(req)
+ })())
+}
+
